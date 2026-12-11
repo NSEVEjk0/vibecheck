@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VibeCheck — Don't buy the 12th copycat</title>
+  <meta name="description" content="VibeCheck shows whether a Solana token is the original, a late copycat, or an unverified ticker — and whether its narrative is still alive." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grid-bg" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="VibeCheck home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <rect x="2.5" y="2.5" width="22" height="22" rx="6.5" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6"/>
+          <rect x="10" y="10" width="20" height="20" rx="6" fill="currentColor"/>
+          <path d="M14.8 20 18.7 24.3 25.5 14.6" stroke="#0a0d08" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-name">VibeCheck</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#how">How it works</a>
+      <a href="#data">Data</a>
+    </nav>
+    <a class="button button-small button-lime" href="#checker">Check a token</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse"></span> Solana token originality</p>
+        <h1>Don't buy the<br /><em>12th copycat.</em></h1>
+        <p class="lede">
+          Paste a Solana mint. VibeCheck finds the original pool, ranks the same-ticker variants,
+          and checks whether the narrative is still heating up — or already cooling.
+        </p>
+        <div class="sample-row" aria-label="Example tokens">
+          <span>Try</span>
+          <button class="sample" data-sample="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
+          <button class="sample" data-sample="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</button>
+          <button class="sample" data-query="BONK">Search “BONK”</button>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-a"></div>
+        <div class="orbit orbit-b"></div>
+        <div class="floating-card float-a">
+          <span class="mini-label">ORIGINAL</span>
+          <strong>Bonk</strong>
+          <span class="mono">pool since 2023</span>
+        </div>
+        <div class="floating-card float-b">
+          <span class="mini-label warn">LATE COPYCAT</span>
+          <strong>bonk</strong>
+          <span class="mono">pool since today</span>
+        </div>
+        <div class="floating-card float-c">
+          <span class="mini-label">NARRATIVE</span>
+          <strong class="heating">Heating +3.7%</strong>
+          <span class="mono">Solana Meme · 24h</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="checker" id="checker">
+      <form class="search" id="checkForm" autocomplete="off">
+        <div class="search-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m16.5 16.5 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </div>
+        <label class="sr-only" for="tokenInput">Solana mint or symbol</label>
+        <input id="tokenInput" name="token" type="text" placeholder="Paste a Solana mint address or type a symbol" spellcheck="false" maxlength="100" autocapitalize="off" autocorrect="off" />
+        <button class="button button-lime" type="submit" id="checkBtn">Check token</button>
+      </form>
+      <p class="search-hint">Mint address or symbol · public on-chain and CoinGecko data · no wallet needed</p>
+      <div class="recent-checks" id="recentChecks" hidden>
+        <span class="recent-label">Recent</span>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+
+      <div class="state state-empty" id="stateEmpty">
+        <div class="empty-line"></div>
+        <p><strong>Start with the mint.</strong> A ticker is a costume; the mint is the identity.</p>
+      </div>
+
+      <div class="state state-loading" id="stateLoading" hidden>
+        <div class="skeleton skeleton-title"></div>
+        <div class="skeleton skeleton-line"></div>
+        <div class="skeleton skeleton-line short"></div>
+        <p class="mono">Pulling GeckoTerminal pools + CoinGecko categories…</p>
+      </div>
+
+      <div class="state state-error" id="stateError" hidden>
+        <span class="error-mark">!</span>
+        <div>
+          <h3 id="errorTitle">Unable to check that token</h3>
+          <p id="errorMessage">Try a mint address, or wait a moment and retry.</p>
+          <button class="button button-small button-ghost" id="retryBtn">Retry</button>
+        </div>
+      </div>
+
+      <div class="result" id="result" hidden>
+        <div class="verdict-card" id="verdictCard">
+          <div class="verdict-main">
+            <div class="token-ident">
+              <div class="token-logo" id="tokenLogo">?</div>
+              <div>
+                <div class="token-name-row">
+                  <h2 id="tokenName">Token</h2>
+                  <span class="ticker" id="tokenSymbol">—</span>
+                </div>
+                <div class="token-mint-row">
+                  <p class="token-mint mono" id="tokenMint">—</p>
+                  <button class="copy-btn" id="copyMintBtn" type="button" aria-label="Copy contract address">Copy</button>
+                </div>
+              </div>
+            </div>
+            <div class="verdict-badge" id="verdictBadge">
+              <span class="badge-dot"></span>
+              <span id="verdictLabel">Checking</span>
+            </div>
+            <p class="verdict-reason" id="verdictReason"></p>
+            <div class="verdict-meta">
+              <div><span>Confidence</span><strong id="confidence">—</strong></div>
+              <div><span>Price</span><strong id="tokenPrice">—</strong></div>
+              <div><span>Market cap</span><strong id="tokenMcap">—</strong></div>
+            </div>
+            <div class="verdict-actions">
+              <a class="button button-small button-lime" id="swapLink" href="#" target="_blank" rel="noopener">Swap the original on Jupiter</a>
+              <button class="button button-small button-ghost" id="shareBtn" type="button">Share check</button>
+              <a class="button button-small button-ghost" id="poolLink" href="#" target="_blank" rel="noopener">View pool</a>
+            </div>
+          </div>
+          <aside class="verdict-aside">
+            <span class="mini-label">Confidence notes</span>
+            <p id="confidenceReason">—</p>
+            <div class="aside-rule"></div>
+            <span class="mini-label">Original pool</span>
+            <p id="ogInfo">—</p>
+            <a class="aside-link" id="ogLink" href="#" target="_blank" rel="noopener" hidden>View original pool ↗</a>
+          </aside>
+        </div>
+
+        <section class="compare-strip" id="compareStrip" hidden>
+          <div class="compare-title">
+            <p class="mini-label">Original vs this token</p>
+            <h3 id="compareSummary">—</h3>
+          </div>
+          <div class="compare-table" id="compareBody"></div>
+        </section>
+
+        <div class="result-grid">
+          <section class="panel timeline-panel">
+            <div class="panel-head">
+              <div>
+                <p class="mini-label">The timeline</p>
+                <h3>Same ticker, different markets</h3>
+              </div>
+              <span class="count-pill" id="candidateCount">0 pools</span>
+            </div>
+            <div class="timeline" id="timeline"></div>
+          </section>
+
+          <div class="side-stack">
+            <section class="panel narrative-panel">
+              <div class="panel-head">
+                <div>
+                  <p class="mini-label">Narrative health</p>
+                  <h3 id="narrativeCategory">Unknown</h3>
+                </div>
+                <span class="trend-pill" id="narrativeTrend">Unknown</span>
+              </div>
+              <p class="narrative-change" id="narrativeChange">—</p>
+              <p class="panel-reason" id="narrativeReason"></p>
+              <div class="meter"><span id="narrativeMeter"></span></div>
+              <p class="meter-cap"><span>Cooling</span><span>Heating</span></p>
+            </section>
+
+            <section class="panel flow-panel">
+              <div class="panel-head">
+                <div>
+                  <p class="mini-label">Flow quality</p>
+                  <h3 id="flowLabel">Unknown</h3>
+                </div>
+                <span class="flow-pill" id="flowPill">Heuristic</span>
+              </div>
+              <div class="flow-stats">
+                <div><span>Unique traders</span><strong id="flowTraders">—</strong></div>
+                <div><span>Buys / sells</span><strong id="flowRatio">—</strong></div>
+                <div><span>Volume / liquidity</span><strong id="flowTurnover">—</strong></div>
+              </div>
+              <div class="buy-sell-bar"><span id="buyBar"></span><span id="sellBar"></span></div>
+              <p class="panel-reason" id="flowReason"></p>
+            </section>
+          </div>
+        </div>
+
+        <section class="panel evidence-panel" id="data">
+          <div class="panel-head">
+            <div>
+              <p class="mini-label">Evidence & limits</p>
+              <h3>What this check is based on</h3>
+            </div>
+            <span class="mono" id="asOf">—</span>
+          </div>
+          <div class="evidence-grid">
+            <div class="sources" id="sources"></div>
+            <p class="disclaimer" id="disclaimer"></p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="how" id="how">
+      <div class="section-head">
+        <p class="eyebrow">How it works</p>
+        <h2>Originality is a data problem,<br />not a badge.</h2>
+      </div>
+      <div class="how-grid">
+        <article>
+          <span class="step">01</span>
+          <h3>Find every market</h3>
+          <p>We pull the token’s pools and every same-symbol pool from GeckoTerminal, including the ones the wallet UI hides.</p>
+        </article>
+        <article>
+          <span class="step">02</span>
+          <h3>Rank the original</h3>
+          <p>Pool age, liquidity, 24h volume, and unique traders establish the earliest credible pool. Later pools get a copycat signal, not a slander.</p>
+        </article>
+        <article>
+          <span class="step">03</span>
+          <h3>Check the narrative</h3>
+          <p>CoinGecko categories and trending data tell you whether the sector is heating up or cooling off — the second half of the trade.</p>
+        </article>
+      </div>
+      <div class="limits">
+        <div>
+          <p class="mini-label">What it is</p>
+          <p>A fast, evidence-backed originality signal built from public pool and market data.</p>
+        </div>
+        <div>
+          <p class="mini-label">What it isn't</p>
+          <p>Not a security audit, not financial advice, and not a guarantee that an “original” is a good buy.</p>
+        </div>
+        <div>
+          <p class="mini-label">When data is thin</p>
+          <p>If a token has no credible pool or no CoinGecko category, VibeCheck says “Unverified” and lowers confidence instead of guessing.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand"><span class="brand-mark small" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><rect x="2.5" y="2.5" width="22" height="22" rx="6.5" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6"/><rect x="10" y="10" width="20" height="20" rx="6" fill="currentColor"/><path d="M14.8 20 18.7 24.3 25.5 14.6" stroke="#0a0d08" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> VibeCheck</div>
+    <p>Originality and narrative data for Solana tokens. Signals, not accusations.</p>
+    <span class="mono">Built with GeckoTerminal + CoinGecko</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

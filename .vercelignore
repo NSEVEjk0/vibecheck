@@ -1,0 +1,5 @@
+node_modules
+screenshots
+server.mjs
+.git
+*.log
