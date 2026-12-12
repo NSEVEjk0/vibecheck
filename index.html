@@ -4,7 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>VibeCheck — Don't buy the 12th copycat</title>
-  <meta name="description" content="VibeCheck shows whether a Solana token is the original, a late copycat, or an unverified ticker — and whether its narrative is still alive." />
+  <meta name="description" content="VibeCheck shows whether a Solana token is the original, a late copycat, or an unverified ticker — and scores the damage: clone velocity, market capture, and what copy buyers lost." />
+  <meta property="og:title" content="VibeCheck — Don't buy the 12th copycat" />
+  <meta property="og:description" content="Vamp Pressure scores how fast a Solana ticker was cloned, how much of the market the copies captured, and what copy buyers lost." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://vibecheck-app-seven.vercel.app/" />
+  <meta property="og:image" content="https://vibecheck-app-seven.vercel.app/screenshots/final-home.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -25,6 +31,7 @@
       <span class="brand-name">VibeCheck</span>
     </a>
     <nav class="site-nav" aria-label="Primary">
+      <a href="/radar">Live radar</a>
       <a href="#how">How it works</a>
       <a href="#data">Data</a>
     </nav>
@@ -38,7 +45,8 @@
         <h1>Don't buy the<br /><em>12th copycat.</em></h1>
         <p class="lede">
           Paste a Solana mint. VibeCheck finds the original pool, ranks the same-ticker variants,
-          and checks whether the narrative is still heating up — or already cooling.
+          and scores the damage: how fast the clones arrived, how much of the market they captured,
+          and what buyers of the copy actually lost.
         </p>
         <div class="sample-row" aria-label="Example tokens">
           <span>Try</span>
@@ -92,7 +100,7 @@
         <div class="skeleton skeleton-title"></div>
         <div class="skeleton skeleton-line"></div>
         <div class="skeleton skeleton-line short"></div>
-        <p class="mono">Pulling GeckoTerminal pools + CoinGecko categories…</p>
+        <p class="mono">Pulling pools, candles, and CoinGecko categories…</p>
       </div>
 
       <div class="state state-error" id="stateError" hidden>
@@ -133,6 +141,7 @@
             <div class="verdict-actions">
               <a class="button button-small button-lime" id="swapLink" href="#" target="_blank" rel="noopener">Swap the original on Jupiter</a>
               <button class="button button-small button-ghost" id="shareBtn" type="button">Share check</button>
+              <button class="button button-small button-ghost" id="shareCardBtn" type="button">Download card</button>
               <a class="button button-small button-ghost" id="poolLink" href="#" target="_blank" rel="noopener">View pool</a>
             </div>
           </div>
@@ -145,6 +154,68 @@
             <a class="aside-link" id="ogLink" href="#" target="_blank" rel="noopener" hidden>View original pool ↗</a>
           </aside>
         </div>
+
+        <section class="panel vamp-panel" id="vampPanel" hidden>
+          <div class="panel-head">
+            <div>
+              <p class="mini-label">Vamp pressure</p>
+              <h3 id="vampBand">—</h3>
+            </div>
+            <div class="vamp-score"><strong id="vampScore">0</strong><span>/100</span></div>
+          </div>
+          <p class="vamp-summary" id="vampSummary">—</p>
+          <div class="vamp-meter"><span id="vampMeter"></span></div>
+          <div class="vamp-scale" aria-hidden="true">
+            <span>Low</span><span>Elevated</span><span>High</span><span>Severe</span>
+          </div>
+          <div class="vamp-stats">
+            <div title="Time between the original pool and the first observed same-symbol clone."><span>Cloned in</span><strong id="vampTime">—</strong></div>
+            <div title="Same-symbol clones that appeared in the first 24 hours after the original."><span>Clones in 24h</span><strong id="vampVelocity">—</strong></div>
+            <div title="Share of observed 24h volume held by the copies, not the original."><span>Copies' volume</span><strong id="vampCapture">—</strong></div>
+            <div title="Median copy drawdown from its own peak, from daily GeckoTerminal candles."><span>Median clone</span><strong id="vampDecay">—</strong></div>
+            <div title="A $100 buy at the median copy's peak, valued at the latest indexed candle."><span>$100 at the median clone's peak</span><strong id="vampHundred">—</strong></div>
+          </div>
+          <div class="vamp-breakdown" id="vampBreakdown"></div>
+          <div class="vamp-chart" id="vampChart"></div>
+          <details class="vamp-explainer">
+            <summary>How is this scored?</summary>
+            <p>
+              Vamp Pressure is a 0–100 composite of four signals: clone count (25), clone
+              velocity in the first 24h (20), the copies' share of observed 24h volume (25),
+              and the median copy's drawdown from its peak (30). Higher means the ticker is
+              being actively vamped. Counts cover the observed search sample, so they are a
+              lower bound.
+            </p>
+          </details>
+          <p class="panel-reason" id="vampCaveat"></p>
+        </section>
+
+        <section class="panel operator-panel" id="operatorPanel" hidden>
+          <div class="panel-head">
+            <div>
+              <p class="mini-label">Operator overlap</p>
+              <h3 id="operatorLabel">—</h3>
+            </div>
+            <span class="flow-pill" id="operatorPill">—</span>
+          </div>
+          <p class="panel-reason" id="operatorReason"></p>
+        </section>
+
+        <section class="panel controls-panel" id="controlsPanel" hidden>
+          <div class="panel-head">
+            <div>
+              <p class="mini-label">Contract controls</p>
+              <h3 id="controlsLabel">—</h3>
+            </div>
+            <span class="flow-pill" id="controlsPill">—</span>
+          </div>
+          <div class="flow-stats">
+            <div><span>Mint authority</span><strong id="mintAuthority">—</strong></div>
+            <div><span>Freeze authority</span><strong id="freezeAuthority">—</strong></div>
+            <div><span>Top-10 token accounts</span><strong id="holderConcentration">—</strong></div>
+          </div>
+          <p class="panel-reason" id="controlsReason"></p>
+        </section>
 
         <section class="compare-strip" id="compareStrip" hidden>
           <div class="compare-title">
@@ -236,6 +307,11 @@
           <span class="step">03</span>
           <h3>Check the narrative</h3>
           <p>CoinGecko categories and trending data tell you whether the sector is heating up or cooling off — the second half of the trade.</p>
+        </article>
+        <article>
+          <span class="step">04</span>
+          <h3>Price the damage</h3>
+          <p>Vamp Pressure combines clone velocity, the share of liquidity and volume the copies captured, and how far the median clone has fallen since launch.</p>
         </article>
       </div>
       <div class="limits">

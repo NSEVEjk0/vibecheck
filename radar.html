@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VibeCheck — Live clone radar</title>
+  <meta name="description" content="A live feed of same-ticker Solana pools: watch new copycats appear in the recent GeckoTerminal pool stream." />
+  <meta property="og:title" content="VibeCheck — Live clone radar" />
+  <meta property="og:description" content="Watch same-ticker Solana pools appear in real time. VibeCheck groups the recent GeckoTerminal pool stream by ticker." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://vibecheck-app-seven.vercel.app/radar" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grid-bg" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="VibeCheck home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none">
+          <rect x="2.5" y="2.5" width="22" height="22" rx="6.5" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6"/>
+          <rect x="10" y="10" width="20" height="20" rx="6" fill="currentColor"/>
+          <path d="M14.8 20 18.7 24.3 25.5 14.6" stroke="#0a0d08" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <span class="brand-name">VibeCheck</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/">Checker</a>
+      <a href="/#how">How it works</a>
+      <a href="/#data">Data</a>
+    </nav>
+    <a class="button button-small button-lime" href="/">Check a token</a>
+  </header>
+
+  <main class="radar-main">
+    <section class="radar-intro">
+      <p class="eyebrow"><span class="pulse"></span> Live pool stream</p>
+      <h1>Watch the clones arrive.</h1>
+      <p>
+        The recent GeckoTerminal Solana pool stream, grouped by ticker. When more than one mint
+        claims the same symbol, the ticker is being cloned in real time. This is a sampled feed,
+        not a complete census.
+      </p>
+      <div class="radar-status"><span class="pulse"></span><span id="radarStatus">Loading the stream…</span><button class="radar-refresh" id="radarRefresh" type="button">Refresh</button></div>
+    </section>
+
+    <section class="radar-feed" id="radarFeed" aria-live="polite">
+      <div class="radar-empty">Loading recent pools…</div>
+    </section>
+    <p class="radar-foot" id="radarFoot"></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand"><span class="brand-mark small" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><rect x="2.5" y="2.5" width="22" height="22" rx="6.5" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6"/><rect x="10" y="10" width="20" height="20" rx="6" fill="currentColor"/><path d="M14.8 20 18.7 24.3 25.5 14.6" stroke="#0a0d08" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> VibeCheck</div>
+    <p>Recent pool data via GeckoTerminal. Signals, not accusations.</p>
+    <span class="mono">Built with GeckoTerminal + CoinGecko</span>
+  </footer>
+
+  <script src="radar.js"></script>
+</body>
+</html>

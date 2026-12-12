@@ -233,6 +233,9 @@ function renderResult(r, options = {}) {
   renderCompare(r);
   renderNarrative(r.narrative || {});
   renderFlow(r.flow || {});
+  renderVamp(r.vamp);
+  renderOperator(r.operator);
+  renderControls(r.controls);
   renderEvidence(r, options);
 
   setState('result');
@@ -451,6 +454,341 @@ function renderFlow(f) {
   $('#flowReason').textContent = f.reason || 'No flow data available.';
 }
 
+const VAMP_BAND = {
+  low: 'Low pressure',
+  elevated: 'Elevated',
+  high: 'High pressure',
+  severe: 'Severe',
+  unknown: 'Unknown',
+};
+
+function fmtMinutes(minutes) {
+  if (minutes === null || minutes === undefined) return '—';
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 1440) return `${(minutes / 60).toFixed(1)}h`;
+  return `${(minutes / 1440).toFixed(1)}d`;
+}
+
+function renderVamp(v) {
+  const panel = $('#vampPanel');
+  if (!v) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const bandKey = v.band || 'unknown';
+  $('#vampBand').textContent = VAMP_BAND[v.band] || 'Unknown';
+  $('#vampBand').className = `vamp-band ${bandKey}`;
+  const scoreEl = $('#vampScore');
+  scoreEl.textContent = v.score === null || v.score === undefined ? '—' : v.score;
+  scoreEl.className = bandKey;
+  $('#vampSummary').textContent = v.summary || '—';
+  const meter = $('#vampMeter');
+  meter.style.width = `${Math.max(2, Math.min(100, Number(v.score) || 0))}%`;
+  meter.className = v.band && v.band !== 'unknown' ? `vamp-${v.band}` : '';
+  if (v.scanAvailable === false) {
+    for (const id of ['#vampTime', '#vampVelocity', '#vampCapture', '#vampDecay', '#vampHundred']) {
+      $(id).textContent = '—';
+    }
+    $('#vampBreakdown').textContent = '';
+    $('#vampChart').textContent = '';
+    $('#vampChart').hidden = true;
+    $('#vampCaveat').textContent =
+      'The pool search was rate-limited. Set COINGECKO_API_KEY for reliable scans.';
+    return;
+  }
+  $('#vampTime').textContent = v.known ? fmtMinutes(v.timeToFirstCloneMinutes) : '—';
+  $('#vampVelocity').textContent =
+    v.known && v.clonesIn24h !== null && v.clonesIn24h !== undefined ? String(v.clonesIn24h) : '—';
+  $('#vampCapture').textContent =
+    v.copyVolumeShare === null || v.copyVolumeShare === undefined
+      ? '—'
+      : `${(v.copyVolumeShare * 100).toFixed(0)}%`;
+  const decay = v.decay || {};
+  $('#vampDecay').textContent =
+    decay.medianDrawdownPct === null || decay.medianDrawdownPct === undefined
+      ? '—'
+      : `${decay.medianDrawdownPct.toFixed(0)}%`;
+  $('#vampHundred').textContent =
+    decay.hundredUsd?.copiesMedianAtPeak === null ||
+    decay.hundredUsd?.copiesMedianAtPeak === undefined
+      ? '—'
+      : fmtUsd(decay.hundredUsd.copiesMedianAtPeak);
+  renderVampBreakdown(v);
+  renderVampChart(decay);
+  const notes = [];
+  if (decay.known) {
+    notes.push(
+      `Decay sampled ${decay.samples} copy pool${decay.samples === 1 ? '' : 's'} from the ${decay.window}.`
+    );
+    const trend = decay.captureTrend;
+    if (
+      trend &&
+      trend.firstShare !== null &&
+      trend.lastShare !== null &&
+      Number.isFinite(trend.changePoints)
+    ) {
+      notes.push(
+        `Copies' share of volume moved ${(trend.firstShare * 100).toFixed(0)}% → ${(
+          trend.lastShare * 100
+        ).toFixed(0)}% over the same window.`
+      );
+    }
+  } else {
+    notes.push('Clone decay was unavailable for the sampled copies.');
+  }
+  if (v.caveats?.length) notes.push(v.caveats[0]);
+  $('#vampCaveat').textContent = notes.join(' ');
+}
+
+const VAMP_COMPONENTS = [
+  ['Clone count', 'count', 25],
+  ['Clone velocity', 'velocity', 20],
+  ['Market capture', 'capture', 25],
+  ['Clone decay', 'decay', 30],
+];
+
+function renderVampBreakdown(v) {
+  const wrap = $('#vampBreakdown');
+  wrap.textContent = '';
+  if (!v.components) return;
+  for (const [label, key, weight] of VAMP_COMPONENTS) {
+    const value = Math.max(0, Math.min(1, Number(v.components[key]) || 0));
+    const row = document.createElement('div');
+    row.className = 'vamp-breakdown-row';
+    const name = document.createElement('span');
+    name.textContent = `${label} · ${weight}`;
+    const bar = document.createElement('div');
+    bar.className = 'vamp-breakdown-bar';
+    const fill = document.createElement('span');
+    fill.style.width = `${value * 100}%`;
+    bar.appendChild(fill);
+    const pctText = document.createElement('strong');
+    pctText.textContent = `${Math.round(value * 100)}%`;
+    row.append(name, bar, pctText);
+    wrap.appendChild(row);
+  }
+}
+
+function renderVampChart(decay) {
+  const container = $('#vampChart');
+  container.textContent = '';
+  const copies = (decay?.series?.copies || []).filter((copy) => copy.series?.length);
+  const og = decay?.series?.og;
+  const hasCurve = (og?.length || 0) > 1 || copies.some((copy) => copy.series.length > 1);
+  if (!hasCurve) {
+    container.hidden = true;
+    return;
+  }
+  container.hidden = false;
+  const prepared = [];
+  if (og?.length) prepared.push({ tone: 'og', label: 'Original', points: og });
+  for (const copy of copies) {
+    prepared.push({
+      tone: 'copy',
+      label: copy.symbol || copy.mint.slice(0, 4),
+      points: copy.series,
+    });
+  }
+  const mapped = prepared.map((series) => {
+    const start = series.points[0].ts;
+    return {
+      ...series,
+      pts: series.points.map((point) => ({
+        x: (point.ts - start) / 86_400,
+        y: Number(point.v) || 0,
+      })),
+    };
+  });
+  const maxDays = Math.max(1, ...mapped.flatMap((series) => series.pts.map((point) => point.x)));
+  const maxY = Math.max(120, ...mapped.flatMap((series) => series.pts.map((point) => point.y)));
+  const W = 600;
+  const H = 200;
+  const pad = 26;
+  const sx = (x) => pad + (x / maxDays) * (W - pad * 2);
+  const sy = (y) => H - pad - (y / maxY) * (H - pad * 2);
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'vamp-svg');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute(
+    'aria-label',
+    'Indexed pool price since each pool’s first indexed candle; 100 is the first candle.'
+  );
+
+  const baseline = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  baseline.setAttribute('x1', pad);
+  baseline.setAttribute('x2', W - pad);
+  baseline.setAttribute('y1', sy(100));
+  baseline.setAttribute('y2', sy(100));
+  baseline.setAttribute('class', 'vamp-baseline');
+  svg.appendChild(baseline);
+
+  for (const series of mapped) {
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+    poly.setAttribute(
+      'points',
+      series.pts.map((point) => `${sx(point.x).toFixed(1)},${sy(point.y).toFixed(1)}`).join(' ')
+    );
+    poly.setAttribute('class', `vamp-line ${series.tone}`);
+    svg.appendChild(poly);
+  }
+
+  const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+  label.setAttribute('x', pad);
+  label.setAttribute('y', 14);
+  label.setAttribute('class', 'vamp-axis');
+  label.textContent = `indexed to 100 · ${maxDays.toFixed(0)} day${maxDays >= 2 ? 's' : ''}`;
+  svg.appendChild(label);
+
+  container.appendChild(svg);
+}
+
+const OPERATOR_LABEL = {
+  'same-operator': 'Shared top holders detected',
+  weak: 'One shared top holder',
+  none: 'No overlap observed',
+  unavailable: 'Unavailable',
+};
+
+function renderOperator(o) {
+  const panel = $('#operatorPanel');
+  if (!o || (!o.known && o.signal === 'unavailable')) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  $('#operatorLabel').textContent = OPERATOR_LABEL[o.signal] || 'Unknown';
+  const pill = $('#operatorPill');
+  pill.textContent = o.known ? `${o.sharedCount} shared` : 'No RPC';
+  pill.className = `flow-pill ${o.signal === 'same-operator' ? 'warn' : o.signal === 'none' ? 'good' : ''}`.trim();
+  const examples = (o.examples || [])
+    .flatMap((row) =>
+      row.owners.map(
+        (owner) => `${row.symbol || row.mint.slice(0, 4)}:${owner.slice(0, 4)}…${owner.slice(-4)}`
+      )
+    )
+    .slice(0, 3);
+  $('#operatorReason').textContent = [
+    o.reason,
+    examples.length ? `Examples: ${examples.join(', ')}.` : '',
+    o.caveat,
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function renderControls(c) {
+  const panel = $('#controlsPanel');
+  if (!c || !c.known) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const active = c.known && (c.mintAuthority || c.freezeAuthority);
+  $('#controlsLabel').textContent = c.known
+    ? active
+      ? 'Controls still active'
+      : 'Controls revoked'
+    : 'Unavailable';
+  const pill = $('#controlsPill');
+  pill.textContent = c.known ? 'On-chain' : 'No RPC';
+  pill.className = `flow-pill ${active ? 'warn' : c.known ? 'good' : ''}`.trim();
+  $('#mintAuthority').textContent = c.known ? (c.mintAuthority ? 'Active' : 'Revoked') : '—';
+  $('#freezeAuthority').textContent = c.known ? (c.freezeAuthority ? 'Active' : 'Revoked') : '—';
+  $('#holderConcentration').textContent =
+    c.top10Share === null || c.top10Share === undefined
+      ? '—'
+      : `${(c.top10Share * 100).toFixed(1)}%`;
+  $('#controlsReason').textContent = [c.reason, c.caveat].filter(Boolean).join(' ');
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = String(text || '').split(/\s+/);
+  let line = '';
+  let cursor = y;
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > maxWidth && line) {
+      ctx.fillText(line, x, cursor);
+      line = word;
+      cursor += lineHeight;
+    } else {
+      line = next;
+    }
+  }
+  if (line) ctx.fillText(line, x, cursor);
+}
+
+function buildShareCard(r) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200;
+  canvas.height = 630;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#080b07';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#c9f76a';
+  ctx.fillRect(0, 0, canvas.width, 10);
+
+  const token = r.token || {};
+  const vamp = r.vamp || {};
+  ctx.fillStyle = '#99a38d';
+  ctx.font = '500 24px "IBM Plex Mono", monospace';
+  ctx.fillText('VIBECHECK · COPYCAT ECONOMICS', 64, 82);
+
+  ctx.fillStyle = '#f1f4e8';
+  ctx.font = '700 86px "Space Grotesk", Inter, sans-serif';
+  ctx.fillText(token.symbol || 'TOKEN', 64, 196);
+
+  const bandColor =
+    vamp.band === 'severe' ? '#ff6b5e' : vamp.band === 'high' ? '#ff9b52' : vamp.band === 'elevated' ? '#ffc857' : '#c9f76a';
+  ctx.fillStyle = bandColor;
+  ctx.font = '700 156px "Space Grotesk", Inter, sans-serif';
+  ctx.fillText(vamp.score === null || vamp.score === undefined ? '—' : String(vamp.score), 64, 360);
+  ctx.fillStyle = '#6f7a66';
+  ctx.font = '500 26px "IBM Plex Mono", monospace';
+  ctx.fillText('/100 VAMP PRESSURE', 64, 400);
+  ctx.fillStyle = bandColor;
+  ctx.font = '600 30px "IBM Plex Mono", monospace';
+  ctx.fillText(String(vamp.band || 'unknown').toUpperCase(), 64, 448);
+
+  const stats = [
+    ['CLONES', vamp.copies === null || vamp.copies === undefined ? '—' : String(vamp.copies)],
+    [
+      "COPIES' VOLUME",
+      vamp.copyVolumeShare === null || vamp.copyVolumeShare === undefined
+        ? '—'
+        : `${Math.round(vamp.copyVolumeShare * 100)}%`,
+    ],
+    [
+      '$100 AT PEAK',
+      vamp.decay?.hundredUsd?.copiesMedianAtPeak === null ||
+      vamp.decay?.hundredUsd?.copiesMedianAtPeak === undefined
+        ? '—'
+        : fmtUsd(vamp.decay.hundredUsd.copiesMedianAtPeak),
+    ],
+  ];
+  stats.forEach(([label, value], index) => {
+    const y = 220 + index * 96;
+    ctx.fillStyle = '#6f7a66';
+    ctx.font = '500 20px "IBM Plex Mono", monospace';
+    ctx.fillText(label, 760, y);
+    ctx.fillStyle = '#f1f4e8';
+    ctx.font = '600 44px "Space Grotesk", Inter, sans-serif';
+    ctx.fillText(value, 760, y + 48);
+  });
+
+  ctx.fillStyle = '#f1f4e8';
+  ctx.font = '500 24px Inter, sans-serif';
+  wrapCanvasText(ctx, vamp.summary || '', 64, 484, 640, 30);
+
+  ctx.fillStyle = '#99a38d';
+  ctx.font = '500 22px "IBM Plex Mono", monospace';
+  ctx.fillText('vibecheck-app-seven.vercel.app', 64, 596);
+  return canvas;
+}
+
 function renderEvidence(r, options = {}) {
   const sources = $('#sources');
   sources.innerHTML = '';
@@ -561,6 +899,20 @@ $('#shareBtn').addEventListener('click', async () => {
   } catch {
     toast(url);
   }
+});
+
+$('#shareCardBtn').addEventListener('click', () => {
+  if (!state.current) return;
+  const canvas = buildShareCard(state.current);
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `vibecheck-${(state.current.token?.symbol || 'token').replace(/[^a-z0-9]/gi, '') || 'token'}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+  toast('Card downloaded');
 });
 
 document.addEventListener('click', (event) => {

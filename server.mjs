@@ -1,7 +1,13 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { analyze, AnalyzeError } from './lib/analyze.mjs';
+import { analyze, radar, AnalyzeError } from './lib/analyze.mjs';
+
+try {
+  process.loadEnvFile?.();
+} catch {
+  /* no .env file; use the ambient environment */
+}
 
 const PORT = Number(process.env.PORT || 4173);
 const ROOT = process.cwd();
@@ -38,8 +44,24 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === '/api/radar') {
+      try {
+        const result = await radar();
+        res.writeHead(200, {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'public, max-age=30',
+        });
+        res.end(JSON.stringify(result));
+      } catch {
+        res.writeHead(502, { 'content-type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: { code: 'RADAR_UNAVAILABLE', message: 'The live pool feed is busy. Try again in a moment.' } }));
+      }
+      return;
+    }
+
     let filePath = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
     if (filePath === '/' || filePath === '') filePath = '/index.html';
+    if (filePath === '/radar') filePath = '/radar.html';
     filePath = join(ROOT, filePath);
     if (!filePath.startsWith(ROOT)) {
       res.writeHead(403);
