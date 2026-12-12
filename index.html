@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>VibeCheck — Don't buy the 12th copycat</title>
+  <title>VibeCheck — Know what the copycat costs</title>
   <meta name="description" content="VibeCheck shows whether a Solana token is the original, a late copycat, or an unverified ticker — and scores the damage: clone velocity, market capture, and what copy buyers lost." />
-  <meta property="og:title" content="VibeCheck — Don't buy the 12th copycat" />
+  <meta property="og:title" content="VibeCheck — Know what the copycat costs" />
   <meta property="og:description" content="Vamp Pressure scores how fast a Solana ticker was cloned, how much of the market the copies captured, and what copy buyers lost." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://vibecheck-app-seven.vercel.app/" />
@@ -41,13 +41,16 @@
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="pulse"></span> Solana token originality</p>
-        <h1>Don't buy the<br /><em>12th copycat.</em></h1>
+        <p class="eyebrow"><span class="pulse"></span> Solana copycat economics</p>
+        <h1>Know what the<br /><em>copycat costs.</em></h1>
         <p class="lede">
-          Paste a Solana mint. VibeCheck finds the original pool, ranks the same-ticker variants,
-          and scores the damage: how fast the clones arrived, how much of the market they captured,
-          and what buyers of the copy actually lost.
+          Paste a Solana mint. VibeCheck finds the original pool, scores the clone flood,
+          and shows the market share and losses the copies left behind.
         </p>
+        <div class="hero-actions">
+          <a class="button button-lime" href="#checker">Check a token</a>
+          <a class="button button-ghost" href="/radar">Open live radar</a>
+        </div>
         <div class="sample-row" aria-label="Example tokens">
           <span>Try</span>
           <button class="sample" data-sample="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
@@ -55,24 +58,62 @@
           <button class="sample" data-query="BONK">Search “BONK”</button>
         </div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-a"></div>
-        <div class="orbit orbit-b"></div>
-        <div class="floating-card float-a">
-          <span class="mini-label">ORIGINAL</span>
-          <strong>Bonk</strong>
-          <span class="mono">pool since 2023</span>
+      <aside class="hero-card" aria-label="Vamp Pressure example">
+        <div class="hero-card-head">
+          <span class="mini-label">Vamp pressure · example</span>
+          <span class="hero-card-band">Severe</span>
         </div>
-        <div class="floating-card float-b">
-          <span class="mini-label warn">LATE COPYCAT</span>
-          <strong>bonk</strong>
-          <span class="mono">pool since today</span>
+        <div class="hero-card-score"><strong>87</strong><span>/100</span></div>
+        <div class="hero-card-meter"><span></span></div>
+        <div class="hero-card-stats">
+          <div><span>Clones</span><strong>18</strong></div>
+          <div><span>Copies' volume</span><strong>92%</strong></div>
+          <div><span>$100 at peak</span><strong>$41</strong></div>
         </div>
-        <div class="floating-card float-c">
-          <span class="mini-label">NARRATIVE</span>
-          <strong class="heating">Heating +3.7%</strong>
-          <span class="mono">Solana Meme · 24h</span>
+        <div class="hero-card-components">
+          <div><span>Clone count</span><i><b style="width:100%"></b></i><em>25</em></div>
+          <div><span>Clone velocity</span><i><b style="width:84%"></b></i><em>20</em></div>
+          <div><span>Market capture</span><i><b style="width:96%"></b></i><em>25</em></div>
+          <div><span>Clone decay</span><i><b style="width:71%"></b></i><em>30</em></div>
         </div>
+        <p class="hero-card-note">
+          A 0–100 composite of clone count, launch velocity, market capture, and post-launch
+          decay. Example values; every check returns live evidence.
+        </p>
+        <a class="hero-card-link" href="#checker">Run a live check →</a>
+      </aside>
+    </section>
+
+    <section class="hero-strip" aria-label="What VibeCheck returns">
+      <div class="strip-inner">
+        <article>
+          <span class="strip-num">01</span>
+          <div>
+            <h3>Original vs copy</h3>
+            <p>The earliest credible pool, ranked against every same-ticker variant.</p>
+          </div>
+        </article>
+        <article>
+          <span class="strip-num">02</span>
+          <div>
+            <h3>Vamp Pressure</h3>
+            <p>Clone velocity, market capture, and median copy drawdown in one score.</p>
+          </div>
+        </article>
+        <article>
+          <span class="strip-num">03</span>
+          <div>
+            <h3>Developer link</h3>
+            <p>Shared developer addresses between the original and its copies.</p>
+          </div>
+        </article>
+        <article>
+          <span class="strip-num">04</span>
+          <div>
+            <h3>Contract controls</h3>
+            <p>Mint and freeze authority, honeypot flag, and top-10 distribution.</p>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -193,7 +234,7 @@
         <section class="panel operator-panel" id="operatorPanel" hidden>
           <div class="panel-head">
             <div>
-              <p class="mini-label">Operator overlap</p>
+              <p class="mini-label">Developer link</p>
               <h3 id="operatorLabel">—</h3>
             </div>
             <span class="flow-pill" id="operatorPill">—</span>
@@ -212,7 +253,9 @@
           <div class="flow-stats">
             <div><span>Mint authority</span><strong id="mintAuthority">—</strong></div>
             <div><span>Freeze authority</span><strong id="freezeAuthority">—</strong></div>
-            <div><span>Top-10 token accounts</span><strong id="holderConcentration">—</strong></div>
+            <div><span>Top-10 holders</span><strong id="holderConcentration">—</strong></div>
+            <div><span>Developer holding</span><strong id="developerHolding">—</strong></div>
+            <div><span>Honeypot</span><strong id="honeypot">—</strong></div>
           </div>
           <p class="panel-reason" id="controlsReason"></p>
         </section>
@@ -290,7 +333,7 @@
     <section class="how" id="how">
       <div class="section-head">
         <p class="eyebrow">How it works</p>
-        <h2>Originality is a data problem,<br />not a badge.</h2>
+        <h2>Copycat pressure is a data problem,<br />not a badge.</h2>
       </div>
       <div class="how-grid">
         <article>
@@ -333,7 +376,7 @@
 
   <footer class="site-footer">
     <div class="footer-brand"><span class="brand-mark small" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><rect x="2.5" y="2.5" width="22" height="22" rx="6.5" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6"/><rect x="10" y="10" width="20" height="20" rx="6" fill="currentColor"/><path d="M14.8 20 18.7 24.3 25.5 14.6" stroke="#0a0d08" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> VibeCheck</div>
-    <p>Originality and narrative data for Solana tokens. Signals, not accusations.</p>
+    <p>Copycat economics for Solana tokens. Signals, not accusations.</p>
     <span class="mono">Built with GeckoTerminal + CoinGecko</span>
   </footer>
 

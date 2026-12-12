@@ -1,15 +1,15 @@
 # VibeCheck
 
-**Don't buy the 12th copycat.**
+**Know what the copycat costs.**
 
-VibeCheck is a Solana token originality and narrative checker. Paste a mint, or a symbol, and it:
+VibeCheck is a Solana copycat-economics terminal. Paste a mint, or a symbol, and it:
 
 - Pulls every same-symbol pool from GeckoTerminal.
 - Ranks the earliest credible pool as the original and flags later variants as copycat signals.
 - Reads CoinGecko category momentum to show whether the narrative is heating, flat, or cooling.
 - Scores flow quality from 24h buys/sells, unique traders, and volume/liquidity.
 - Computes **Vamp Pressure**: how fast the clones arrived, how much of the observed liquidity and volume they captured, and how far the median clone has fallen since launch.
-- Checks **operator overlap**: whether the original and its copies share top holders (optional Solana RPC).
+- Checks the **developer link**: whether the original and its copies share a developer address.
 - Shows a **live clone radar** of same-ticker pools appearing in the recent GeckoTerminal stream.
 - Shows confidence and evidence, and says “Unverified” when the data is too thin.
 
@@ -30,9 +30,13 @@ Bands: **low** (<20), **elevated** (20–44), **high** (45–69), **severe** (70
 
 The decay panel also answers the blunt question: **$100 bought at the median clone's peak is worth $X today.** It is explicitly a peak-entry scenario, not a recommendation.
 
-## Operator overlap
+## Developer link
 
-With a Solana RPC endpoint, VibeCheck compares the top 10 holders of the original and the top three copies. Shared wallets are reported as a signal, with a caveat: top holders only, and market makers or exchange wallets can appear across tokens. Set `SOLANA_RPC_URL` to enable it; without it the panel says the check is unavailable instead of guessing.
+VibeCheck compares the `developer_address` reported by GeckoTerminal token info for the original and the two most active copies. A shared address is a strong “same operator” signal; no shared address is reported as “no developer link observed.” The panel carries the caveat that developer metadata is self-declared and can be missing or shared by a launchpad.
+
+## Contract controls
+
+GeckoTerminal token info also supplies mint authority, freeze authority, honeypot status, top-10 holder distribution, developer holding percentage, and the GeckoTerminal score/verified flag. VibeCheck surfaces these in one panel. They are indexer-reported signals, not a security audit.
 
 ## Live clone radar
 
@@ -42,7 +46,7 @@ With a Solana RPC endpoint, VibeCheck compares the top 10 holders of the origina
 
 CoinGecko data is the core of the verdict, not a badge:
 
-- **GeckoTerminal** (`api.geckoterminal.com`) supplies Solana token metadata and every pool for the mint, including creation time, reserves, 24h volume, and buy/sell flow.
+- **GeckoTerminal** (`api.geckoterminal.com`) supplies Solana token metadata and every pool for the mint, including creation time, reserves, 24h volume, and buy/sell flow. Its token-info endpoint also supplies the developer address, mint/freeze authority, honeypot flag, and holder distribution used in the developer-link and contract-control panels.
 - **GeckoTerminal OHLCV** supplies daily candles for the original and the sampled copies. Those candles power the decay curve, the $100 copy simulator, and the copies' share-of-volume trend.
 - **GeckoTerminal new_pools** powers the live clone radar at `/radar`.
 - **CoinGecko** (`api.coingecko.com`) supplies category momentum, trending status, and the canonical coin id for the token. The canonical id is used as an originality signal: a listed mint is labelled as CoinGecko-canonical.
@@ -55,7 +59,7 @@ CoinGecko data is the core of the verdict, not a badge:
 - The input is a **Solana mint** or a symbol resolved to Solana pools.
 - Originality is derived from the on-chain pool history: earliest credible pool, liquidity, volume, and trader flow.
 - Copycat signals are based on Solana pool age and market quality, not on names alone.
-- With `SOLANA_RPC_URL`, the app reads on-chain top holders (for operator overlap) and mint/freeze authority (for contract controls). These are signals with caveats, not a security audit.
+- Developer address, mint/freeze authority, honeypot status, and holder distribution come from GeckoTerminal's Solana token index — no wallet or RPC required. They are signals with caveats, not a security audit.
 - No wallet is required to check a token; the app is read-only.
 
 ## Stack
@@ -73,7 +77,7 @@ node server.mjs
 # http://localhost:4173
 ```
 
-`COINGECKO_API_KEY` and `SOLANA_RPC_URL` are optional. The app uses the public GeckoTerminal/CoinGecko endpoints and falls back to DexScreener when they are rate-limited. The local server loads `.env` automatically when present.
+`COINGECKO_API_KEY` is optional. The app uses the public GeckoTerminal/CoinGecko endpoints and falls back to DexScreener when they are rate-limited. The local server loads `.env` automatically when present.
 
 ## Deploy
 
@@ -85,7 +89,7 @@ vercel --prod
 
 Public pool and category data is rate-limited. VibeCheck caches responses, shows cached results instead of a blank page, and labels DexScreener fallback data. Decay and radar degrade to “unavailable” instead of guessing.
 
-Copycat labels are signals from pool age, liquidity, volume, and flow — not accusations, a security audit, or financial advice. Operator overlap uses top-10 holders only; market makers and exchange wallets can appear across tokens. Contract controls report mint/freeze authority and raw top-10 concentration; they are not a full audit.
+Copycat labels are signals from pool age, liquidity, volume, and flow — not accusations, a security audit, or financial advice. The developer link uses self-declared GeckoTerminal metadata. Contract controls report indexer-reported authority, honeypot, distribution, and developer figures; they are not a full audit.
 
 ## Screenshots
 

@@ -646,9 +646,8 @@ function renderVampChart(decay) {
 }
 
 const OPERATOR_LABEL = {
-  'same-operator': 'Shared top holders detected',
-  weak: 'One shared top holder',
-  none: 'No overlap observed',
+  'same-developer': 'Same developer address',
+  none: 'No developer link observed',
   unavailable: 'Unavailable',
 };
 
@@ -661,22 +660,31 @@ function renderOperator(o) {
   panel.hidden = false;
   $('#operatorLabel').textContent = OPERATOR_LABEL[o.signal] || 'Unknown';
   const pill = $('#operatorPill');
-  pill.textContent = o.known ? `${o.sharedCount} shared` : 'No RPC';
-  pill.className = `flow-pill ${o.signal === 'same-operator' ? 'warn' : o.signal === 'none' ? 'good' : ''}`.trim();
+  pill.textContent = o.known
+    ? o.signal === 'same-developer'
+      ? `${o.sharedCount} match${o.sharedCount === 1 ? '' : 'es'}`
+      : 'GT info'
+    : 'No data';
+  pill.className = `flow-pill ${o.signal === 'same-developer' ? 'warn' : o.signal === 'none' ? 'good' : ''}`.trim();
   const examples = (o.examples || [])
-    .flatMap((row) =>
-      row.owners.map(
-        (owner) => `${row.symbol || row.mint.slice(0, 4)}:${owner.slice(0, 4)}…${owner.slice(-4)}`
-      )
-    )
+    .map((row) => {
+      const developer = row.developer || '';
+      return `${row.symbol || row.mint.slice(0, 4)}:${developer.slice(0, 4)}…${developer.slice(-4)}`;
+    })
     .slice(0, 3);
   $('#operatorReason').textContent = [
     o.reason,
-    examples.length ? `Examples: ${examples.join(', ')}.` : '',
+    examples.length ? `Matches: ${examples.join(', ')}.` : '',
     o.caveat,
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+function authorityLabel(value) {
+  if (value === 'active') return 'Active';
+  if (value === 'revoked') return 'Revoked';
+  return 'Unknown';
 }
 
 function renderControls(c) {
@@ -686,21 +694,24 @@ function renderControls(c) {
     return;
   }
   panel.hidden = false;
-  const active = c.known && (c.mintAuthority || c.freezeAuthority);
-  $('#controlsLabel').textContent = c.known
-    ? active
-      ? 'Controls still active'
-      : 'Controls revoked'
-    : 'Unavailable';
+  const active =
+    c.mintAuthority === 'active' || c.freezeAuthority === 'active' || c.honeypot === 'yes';
+  $('#controlsLabel').textContent = active ? 'Controls still active' : 'Controls revoked';
   const pill = $('#controlsPill');
-  pill.textContent = c.known ? 'On-chain' : 'No RPC';
-  pill.className = `flow-pill ${active ? 'warn' : c.known ? 'good' : ''}`.trim();
-  $('#mintAuthority').textContent = c.known ? (c.mintAuthority ? 'Active' : 'Revoked') : '—';
-  $('#freezeAuthority').textContent = c.known ? (c.freezeAuthority ? 'Active' : 'Revoked') : '—';
+  pill.textContent = c.gtVerified ? 'GT verified' : 'GT info';
+  pill.className = `flow-pill ${active ? 'warn' : 'good'}`.trim();
+  $('#mintAuthority').textContent = authorityLabel(c.mintAuthority);
+  $('#freezeAuthority').textContent = authorityLabel(c.freezeAuthority);
   $('#holderConcentration').textContent =
     c.top10Share === null || c.top10Share === undefined
       ? '—'
       : `${(c.top10Share * 100).toFixed(1)}%`;
+  $('#developerHolding').textContent =
+    c.developerHoldingPct === null || c.developerHoldingPct === undefined
+      ? '—'
+      : `${c.developerHoldingPct.toFixed(2)}%`;
+  $('#honeypot').textContent =
+    c.honeypot === 'yes' ? 'Flagged' : c.honeypot === 'no' ? 'No' : 'Unknown';
   $('#controlsReason').textContent = [c.reason, c.caveat].filter(Boolean).join(' ');
 }
 

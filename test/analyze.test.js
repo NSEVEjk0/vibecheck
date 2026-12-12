@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   cloneStats,
   computeVampPressure,
+  contractControls,
   decayFromCandles,
   detectClones,
 } from '../lib/analyze.mjs';
@@ -112,4 +113,40 @@ test('detectClones ignores single-mint symbols', () => {
     { baseMint: 'c', baseSymbol: 'WIF', createdAt: '2026-12-12T10:08:00Z', liquidity: 25 },
   ]);
   assert.deepEqual(events, []);
+});
+
+test('contractControls maps GeckoTerminal token info', () => {
+  const controls = contractControls({
+    mintAuthority: 'no',
+    freezeAuthority: 'no',
+    honeypot: 'unknown',
+    top10Share: 0.403856,
+    developerHoldingPct: 0,
+    gtScore: 54.5,
+    gtVerified: true,
+  });
+  assert.equal(controls.known, true);
+  assert.equal(controls.mintAuthority, 'revoked');
+  assert.equal(controls.freezeAuthority, 'revoked');
+  assert.equal(controls.honeypot, 'unknown');
+  assert.equal(controls.top10Share, 0.403856);
+  assert.equal(controls.gtVerified, true);
+});
+
+test('contractControls flags active authorities and honeypots', () => {
+  const controls = contractControls({
+    mintAuthority: 'yes',
+    freezeAuthority: 'yes',
+    honeypot: 'yes',
+    top10Share: 0.9,
+    developerHoldingPct: 5,
+  });
+  assert.equal(controls.mintAuthority, 'active');
+  assert.equal(controls.freezeAuthority, 'active');
+  assert.equal(controls.honeypot, 'yes');
+  assert.match(controls.reason, /honeypot/i);
+});
+
+test('contractControls returns unavailable without token info', () => {
+  assert.equal(contractControls(null).known, false);
 });
