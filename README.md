@@ -15,6 +15,16 @@ VibeCheck is a Solana copycat-economics terminal. Paste a mint, or a symbol, and
 
 **Live:** https://vibecheck-app-seven.vercel.app
 
+## Demo
+
+[Watch the 46-second walkthrough](https://github.com/NSEVEjk0/vibecheck/releases/download/v1.0.0-web-demo/vibecheck-web-demo.mp4) — CAMEXBT check, Vamp Pressure, developer link, contract controls, live clone radar, and the CoinGecko/GeckoTerminal attribution.
+
+## Built during the Long Tail window
+
+VibeCheck is new work built Dec 11–14, 2026: the copycat-economics terminal, Vamp Pressure, the
+developer/control checks, the live clone radar, the Pro/Onchain backend, and the canonical symbol
+resolver. No pre-existing product was repurposed.
+
 ## Vamp Pressure
 
 Most copycat checkers stop at a label. VibeCheck also prices the damage. The score (0–100) combines:
@@ -46,13 +56,13 @@ GeckoTerminal token info also supplies mint authority, freeze authority, honeypo
 
 CoinGecko data is the core of the verdict, not a badge:
 
-- **GeckoTerminal** (`api.geckoterminal.com`) supplies Solana token metadata and every pool for the mint, including creation time, reserves, 24h volume, and buy/sell flow. Its token-info endpoint also supplies the developer address, mint/freeze authority, honeypot flag, and holder distribution used in the developer-link and contract-control panels.
+- **GeckoTerminal / Onchain** (`pro-api.coingecko.com/api/v3/onchain`) supplies Solana token metadata and every pool for the mint, including creation time, reserves, 24h volume, and buy/sell flow. Its token-info endpoint also supplies the developer address, mint/freeze authority, honeypot flag, and holder distribution used in the developer-link and contract-control panels.
 - **GeckoTerminal OHLCV** supplies daily candles for the original and the sampled copies. Those candles power the decay curve, the $100 copy simulator, and the copies' share-of-volume trend.
 - **GeckoTerminal new_pools** powers the live clone radar at `/radar`.
-- **CoinGecko** (`api.coingecko.com`) supplies category momentum, trending status, and the canonical coin id for the token. The canonical id is used as an originality signal: a listed mint is labelled as CoinGecko-canonical.
+- **CoinGecko** (`pro-api.coingecko.com`) supplies category momentum, trending status, and the canonical coin id for the token. The canonical id is used as an originality signal and to resolve symbol queries to the official mint.
 - The app compares the requested token against all same-symbol pools, then uses the category and flow evidence to label the original, a copycat signal, or unverified.
-- Public endpoints work without a key. A key raises the rate limits and lets the app scan a second page of pools; set `COINGECKO_API_KEY` if you have one.
-- If GeckoTerminal is rate-limited, the app falls back to DexScreener pool data and labels that in the evidence panel. Decay and radar degrade to "unavailable" rather than guessing.
+- The backend uses a server-side Pro key; the browser never receives it. Without a key, the same code can use the public endpoints.
+- If the Pro Onchain endpoint is rate-limited, the app falls back to DexScreener pool data and labels that in the evidence panel. Decay and radar degrade to "unavailable" rather than guessing.
 
 ## How Solana is used
 
@@ -99,4 +109,4 @@ Copycat labels are signals from pool age, liquidity, volume, and flow — not ac
 
 ## Attribution
 
-**Data by CoinGecko API.** Pool data is served through GeckoTerminal; category and narrative data through the CoinGecko API. DexScreener is used only as a labelled fallback.
+**Data powered by CoinGecko** (logo links to coingecko.com). **On-chain data powered by GeckoTerminal** (logo links to geckoterminal.com). DexScreener is used only as a labelled fallback.

@@ -396,6 +396,10 @@ code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 }
 .footer-brand { display: flex; align-items: center; gap: 7px; color: var(--ink); font-family: var(--serif); font-weight: 600; }
 .site-footer .mono { margin-left: auto; font-size: 9px; text-transform: uppercase; letter-spacing: 0.04em; }
+.footer-attribution { margin-left: auto; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.footer-attribution a { display: inline-flex; align-items: center; gap: 6px; color: var(--dim); text-decoration: none; font-size: 11px; }
+.footer-attribution a:hover { color: var(--ink); }
+.footer-attribution img { display: block; }
 
 .toast {
   position: fixed; left: 50%; bottom: 26px; z-index: 100; transform: translate(-50%, 12px);
@@ -441,7 +445,7 @@ code, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
   .flow-stats { grid-template-columns: 1fr 1fr; }
   .how { padding: 58px 16px 30px; }
   .site-footer { flex-wrap: wrap; padding: 24px 16px 34px; }
-  .site-footer .mono { width: 100%; margin-left: 0; }
+  .site-footer .mono, .footer-attribution { width: 100%; margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
